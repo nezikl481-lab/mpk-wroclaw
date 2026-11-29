@@ -64,3 +64,20 @@ def test_api(client):
     assert r.status_code == 200 and len(r.json()["posts"]) == 2
     assert client.get("/api/departures", params={"name": "Nie ma"}).status_code == 404
     assert client.get("/api/stops", params={"q": "a"}).status_code == 422
+
+
+def test_reference_day_inside_timetable(db):
+    assert timetable.reference_day(con(db), date(2026, 12, 1)) == (date(2026, 12, 1), False)
+
+
+def test_expired_timetable_uses_same_weekday(db):
+    # the test feed ends on 2027-12-31; 2028-01-03 is a Monday
+    day, stale = timetable.reference_day(con(db), date(2028, 1, 3))
+    assert stale and day.weekday() == 0 and day <= date(2027, 12, 31)
+    deps = timetable.departures(con(db), ["1"], now=datetime(2028, 1, 3, 7, 55), service_day=day)
+    assert [d["time"] for d in deps] == ["08:00", "08:20"]
+
+
+def test_meta_has_validity(client):
+    m = client.get("/api/meta").json()
+    assert m["valid_from"] == "2026-01-01" and m["valid_until"] == "2027-12-31"

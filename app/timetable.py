@@ -97,22 +97,54 @@ def _departures_for_day(con, stop_ids, services, start_s, end_s, day_offset_s, l
     return [(dep - day_offset_s, stop_id, line, rtype, head) for dep, stop_id, line, rtype, head in con.execute(sql, params)]
 
 
+def validity(con: sqlite3.Connection) -> tuple[date, date] | None:
+    """First and last day covered by the timetable (from calendar.txt)."""
+    row = con.execute("SELECT MIN(start_date), MAX(end_date) FROM calendar").fetchone()
+    if not row or not row[0]:
+        return None
+    parse = lambda s: date(int(s[:4]), int(s[4:6]), int(s[6:]))
+    return parse(row[0]), parse(row[1])
+
+
+def reference_day(con: sqlite3.Connection, day: date) -> tuple[date, bool]:
+    """Which timetable day to use for `day`.
+
+    Normally the day itself. If the imported timetable has already expired
+    (or not started yet) there are no trips for today, so we take the closest
+    day INSIDE the timetable with the same weekday and mark the answer as stale.
+    """
+    if active_services(con, day):
+        return day, False
+    rng = validity(con)
+    if not rng:
+        return day, False
+    first, last = rng
+    anchor = last if day > last else first if day < first else day
+    step = -1 if day > last else 1
+    for k in range(14):
+        candidate = anchor + timedelta(days=step * k)
+        if candidate.weekday() == day.weekday() and first <= candidate <= last and active_services(con, candidate):
+            return candidate, True
+    return day, False
+
+
 def departures(con: sqlite3.Connection, stop_ids: list[str], now: datetime | None = None,
-               limit: int = 12, window_min: int = 120) -> list[dict]:
+               limit: int = 12, window_min: int = 120, service_day: date | None = None) -> list[dict]:
     """Next departures from the given stop posts.
 
     Times are seconds since midnight of the service day. A night trip of
     YESTERDAY's timetable can depart at "24:20:00" = today 00:20, so we
     check yesterday's services too (shifted by 24 h).
+    `service_day` lets the caller use another timetable day (see reference_day).
     """
     now = now or now_local()
     today = now.date()
+    sday = service_day or today
     now_s = now.hour * 3600 + now.minute * 60 + now.second
     end_s = now_s + window_min * 60
 
-    rows = _departures_for_day(con, stop_ids, sorted(active_services(con, today)), now_s, end_s, 0, limit)
-    yesterday = today - timedelta(days=1)
-    rows += _departures_for_day(con, stop_ids, sorted(active_services(con, yesterday)),
+    rows = _departures_for_day(con, stop_ids, sorted(active_services(con, sday)), now_s, end_s, 0, limit)
+    rows += _departures_for_day(con, stop_ids, sorted(active_services(con, sday - timedelta(days=1))),
                                 now_s + 86400, end_s + 86400, 86400, limit)
     rows.sort(key=lambda r: r[0])
 

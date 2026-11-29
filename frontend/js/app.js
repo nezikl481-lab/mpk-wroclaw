@@ -81,6 +81,7 @@ async function renderBoard(moveMap) {
           <span class="when ${d.in_min <= 3 ? "soon" : ""}">${d.in_min === 0 ? "teraz" : d.in_min < 60 ? `${d.in_min} min` : d.time}<small>${d.time}</small></span>
         </li>`).join("")}</ul>`
         : `<p class="muted">Brak odjazdów w ciągu najbliższych 2 godzin.</p>`}
+      ${data.stale ? `<p class="stale">Rozkład w bazie jest nieaktualny. Pokazujemy typowy kurs na ten dzień tygodnia (wg rozkładu z ${new Date(`${data.timetable_day}T12:00`).toLocaleDateString("pl-PL")}).</p>` : ""}
       <p class="updated muted">Według rozkładu · odświeżono ${new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}</p>`;
   } catch (e) {
     board.innerHTML = `<h2>${esc(name)}</h2><p class="error">${esc(e.message)}</p>`;
@@ -161,5 +162,5 @@ $("#nearBtn").addEventListener("click", () => {
 
 /* ---------- start ---------- */
 api("/api/meta")
-  .then(m => { $("#meta").textContent = `${m.stops} słupków · ${m.lines} linii · rozkład: ${m.source}`; map.fire("moveend"); })
+  .then(m => { $("#meta").textContent = `${m.stops} słupków · ${m.lines} linii · rozkład ważny ${m.valid_from ?? "?"} – ${m.valid_until ?? "?"}${m.expired ? " (nieaktualny)" : ""}`; map.fire("moveend"); })
   .catch(e => { $("#board").innerHTML = `<h2>Brak danych</h2><p class="error">${esc(e.message)}</p>`; });

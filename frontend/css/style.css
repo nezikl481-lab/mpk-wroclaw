@@ -38,6 +38,7 @@ body { margin: 0; display: flex; flex-direction: column; font: 15px/1.45 system-
 .when { text-align: right; font-weight: 700; white-space: nowrap; }
 .when small { display: block; font-weight: 400; color: var(--muted); }
 .soon { color: #0a8a3a; }
+.stale { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 13px; }
 .updated { margin-top: 10px; font-size: 12.5px; }
 .error { color: #b42318; }
 

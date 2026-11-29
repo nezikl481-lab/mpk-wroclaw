@@ -38,6 +38,10 @@ def meta(con: Db):
     info = dict(con.execute("SELECT key, value FROM meta"))
     info["stops"] = con.execute("SELECT COUNT(*) FROM stops").fetchone()[0]
     info["lines"] = con.execute("SELECT COUNT(DISTINCT short_name) FROM routes").fetchone()[0]
+    rng = timetable.validity(con)
+    if rng:
+        info["valid_from"], info["valid_until"] = rng[0].isoformat(), rng[1].isoformat()
+        info["expired"] = timetable.now_local().date() > rng[1]
     return info
 
 
@@ -74,7 +78,15 @@ def departures(
         raise HTTPException(422, "Give a stop name or stop_id")
     if not ids:
         raise HTTPException(404, "Stop not found")
-    return {"stop": name, "posts": posts, "departures": timetable.departures(con, ids, limit=limit)}
+    now = timetable.now_local()
+    day, stale = timetable.reference_day(con, now.date())
+    return {
+        "stop": name,
+        "posts": posts,
+        "departures": timetable.departures(con, ids, now=now, limit=limit, service_day=day),
+        "timetable_day": day.isoformat(),
+        "stale": stale,   # True = timetable expired, showing the same weekday from the timetable
+    }
 
 
 @app.get("/api/lines")
