@@ -1,5 +1,9 @@
 # Odjazdy MPK Wrocław
 
+**Live:** https://mpk-wroclaw.onrender.com
+
+_Free hosting on Render: after a pause the first request can take ~30 seconds while the server wakes up._
+
 A web app that shows the **next tram and bus departures** in Wrocław, built on the city's official **GTFS** timetable.
 
 **Backend:** Python, FastAPI, SQLite (plain SQL with `sqlite3`) · **Frontend:** JavaScript, Leaflet, OpenStreetMap
