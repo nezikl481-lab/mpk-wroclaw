@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: mpk-wroclaw
+    runtime: python
+    plan: free
+    # the timetable database is built from data/gtfs.zip during the build
+    buildCommand: pip install -r requirements.txt && python -m app.gtfs_import data/gtfs.zip
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
