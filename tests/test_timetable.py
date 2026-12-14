@@ -16,10 +16,10 @@ def test_to_seconds():
 
 def test_active_services(db):
     c = con(db)
-    assert timetable.active_services(c, date(2026, 12, 1)) == {"WEEKDAY"}           # Tuesday
-    assert timetable.active_services(c, date(2026, 12, 5)) == {"WEEKEND"}           # Saturday
-    assert timetable.active_services(c, date(2026, 12, 24)) == {"HOLIDAY"}          # exception day
-    assert timetable.active_services(c, date(2028, 1, 4)) == set()                  # after end_date
+    assert timetable.active_services(c, date(2026, 12, 1)) == {"WEEKDAY"}  # Tuesday
+    assert timetable.active_services(c, date(2026, 12, 5)) == {"WEEKEND"}  # Saturday
+    assert timetable.active_services(c, date(2026, 12, 24)) == {"HOLIDAY"}  # exception day
+    assert timetable.active_services(c, date(2028, 1, 4)) == set()  # after end_date
 
 
 def test_departures_weekday(db):

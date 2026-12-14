@@ -69,26 +69,67 @@ def import_gtfs(zip_path: Path, db_path: Path = DEFAULT_DB) -> dict:
     con.executescript(SCHEMA)
     counts = {}
     with zipfile.ZipFile(zip_path) as zf:
+
         def load(table, file, row_fn, columns):
             rows = (row_fn(r) for r in read_csv(zf, file))
             sql = f"INSERT INTO {table} VALUES ({','.join('?' * columns)})"
             con.executemany(sql, rows)  # executemany streams rows, memory stays low
             counts[table] = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
-        load("stops", "stops.txt",
-             lambda r: (r["stop_id"], r.get("stop_code", ""), r["stop_name"].strip(), float(r["stop_lat"]), float(r["stop_lon"])), 5)
-        load("routes", "routes.txt",
-             lambda r: (r["route_id"], r.get("route_short_name", ""), r.get("route_long_name", ""), int(r.get("route_type") or 3)), 4)
-        load("trips", "trips.txt",
-             lambda r: (r["trip_id"], r["route_id"], r["service_id"], r.get("trip_headsign", "")), 4)
-        load("stop_times", "stop_times.txt",
-             lambda r: (r["trip_id"], r["stop_id"], to_seconds(r["departure_time"] or r["arrival_time"]), int(r["stop_sequence"])), 4)
-        load("calendar", "calendar.txt",
-             lambda r: (r["service_id"], *(int(r[d]) for d in
-                        ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")),
-                        r["start_date"], r["end_date"]), 10)
-        load("calendar_dates", "calendar_dates.txt",
-             lambda r: (r["service_id"], r["date"], int(r["exception_type"])), 3)
+        load(
+            "stops",
+            "stops.txt",
+            lambda r: (
+                r["stop_id"],
+                r.get("stop_code", ""),
+                r["stop_name"].strip(),
+                float(r["stop_lat"]),
+                float(r["stop_lon"]),
+            ),
+            5,
+        )
+        load(
+            "routes",
+            "routes.txt",
+            lambda r: (
+                r["route_id"],
+                r.get("route_short_name", ""),
+                r.get("route_long_name", ""),
+                int(r.get("route_type") or 3),
+            ),
+            4,
+        )
+        load(
+            "trips",
+            "trips.txt",
+            lambda r: (r["trip_id"], r["route_id"], r["service_id"], r.get("trip_headsign", "")),
+            4,
+        )
+        load(
+            "stop_times",
+            "stop_times.txt",
+            lambda r: (
+                r["trip_id"],
+                r["stop_id"],
+                to_seconds(r["departure_time"] or r["arrival_time"]),
+                int(r["stop_sequence"]),
+            ),
+            4,
+        )
+        load(
+            "calendar",
+            "calendar.txt",
+            lambda r: (
+                r["service_id"],
+                *(int(r[d]) for d in ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")),
+                r["start_date"],
+                r["end_date"],
+            ),
+            10,
+        )
+        load(
+            "calendar_dates", "calendar_dates.txt", lambda r: (r["service_id"], r["date"], int(r["exception_type"])), 3
+        )
 
     con.executescript(INDEXES)
     con.execute("INSERT INTO meta VALUES ('source', ?)", (Path(zip_path).name,))

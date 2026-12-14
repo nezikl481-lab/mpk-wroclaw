@@ -1,6 +1,5 @@
 """A tiny hand-made GTFS feed (NOT real MPK data) used only by the tests."""
 
-import io
 import os
 import tempfile
 import zipfile

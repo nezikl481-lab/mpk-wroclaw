@@ -1,0 +1,7 @@
+target-version = "py312"
+line-length = 120
+
+[lint]
+# pyflakes, pycodestyle, import order, bugbear, modern syntax
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["UP042"]  # (str, Enum) reads fine and works with SQLModel

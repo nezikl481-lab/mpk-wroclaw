@@ -23,7 +23,8 @@ def active_services(con: sqlite3.Connection, day: date) -> set[str]:
     ymd = day.strftime("%Y%m%d")
     column = WEEKDAY_COLUMNS[day.weekday()]  # from a fixed list, so safe to put into SQL
     services = {
-        row[0] for row in con.execute(
+        row[0]
+        for row in con.execute(
             f"SELECT service_id FROM calendar WHERE {column} = 1 AND start_date <= ? AND end_date >= ?", (ymd, ymd)
         )
     }
@@ -50,7 +51,7 @@ def search_stops(con: sqlite3.Connection, q: str, limit: int = 15) -> list[dict]
 
 def stops_by_name(con: sqlite3.Connection, name: str) -> list[dict]:
     rows = con.execute("SELECT stop_id, code, name, lat, lon FROM stops WHERE name = ? ORDER BY code", (name,))
-    return [dict(zip(("id", "code", "name", "lat", "lon"), r)) for r in rows]
+    return [dict(zip(("id", "code", "name", "lat", "lon"), r, strict=True)) for r in rows]
 
 
 def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -94,7 +95,9 @@ def _departures_for_day(con, stop_ids, services, start_s, end_s, day_offset_s, l
         ORDER BY st.departure
         LIMIT ?"""
     params = [*stop_ids, *services, start_s, end_s, limit]
-    return [(dep - day_offset_s, stop_id, line, rtype, head) for dep, stop_id, line, rtype, head in con.execute(sql, params)]
+    return [
+        (dep - day_offset_s, stop_id, line, rtype, head) for dep, stop_id, line, rtype, head in con.execute(sql, params)
+    ]
 
 
 def validity(con: sqlite3.Connection) -> tuple[date, date] | None:
@@ -102,7 +105,10 @@ def validity(con: sqlite3.Connection) -> tuple[date, date] | None:
     row = con.execute("SELECT MIN(start_date), MAX(end_date) FROM calendar").fetchone()
     if not row or not row[0]:
         return None
-    parse = lambda s: date(int(s[:4]), int(s[4:6]), int(s[6:]))
+
+    def parse(s: str) -> date:  # GTFS dates look like 20251124
+        return date(int(s[:4]), int(s[4:6]), int(s[6:]))
+
     return parse(row[0]), parse(row[1])
 
 
@@ -128,8 +134,14 @@ def reference_day(con: sqlite3.Connection, day: date) -> tuple[date, bool]:
     return day, False
 
 
-def departures(con: sqlite3.Connection, stop_ids: list[str], now: datetime | None = None,
-               limit: int = 12, window_min: int = 120, service_day: date | None = None) -> list[dict]:
+def departures(
+    con: sqlite3.Connection,
+    stop_ids: list[str],
+    now: datetime | None = None,
+    limit: int = 12,
+    window_min: int = 120,
+    service_day: date | None = None,
+) -> list[dict]:
     """Next departures from the given stop posts.
 
     Times are seconds since midnight of the service day. A night trip of
@@ -144,21 +156,30 @@ def departures(con: sqlite3.Connection, stop_ids: list[str], now: datetime | Non
     end_s = now_s + window_min * 60
 
     rows = _departures_for_day(con, stop_ids, sorted(active_services(con, sday)), now_s, end_s, 0, limit)
-    rows += _departures_for_day(con, stop_ids, sorted(active_services(con, sday - timedelta(days=1))),
-                                now_s + 86400, end_s + 86400, 86400, limit)
+    rows += _departures_for_day(
+        con,
+        stop_ids,
+        sorted(active_services(con, sday - timedelta(days=1))),
+        now_s + 86400,
+        end_s + 86400,
+        86400,
+        limit,
+    )
     rows.sort(key=lambda r: r[0])
 
     result = []
     for dep_s, stop_id, line, rtype, headsign in rows[:limit]:
         when = datetime.combine(today, datetime.min.time()) + timedelta(seconds=dep_s)
-        result.append({
-            "line": line,
-            "type": ROUTE_TYPES.get(rtype, "bus"),
-            "direction": headsign,
-            "stop_id": stop_id,
-            "time": when.strftime("%H:%M"),
-            "in_min": max(0, math.floor((when - now).total_seconds() / 60)),
-        })
+        result.append(
+            {
+                "line": line,
+                "type": ROUTE_TYPES.get(rtype, "bus"),
+                "direction": headsign,
+                "stop_id": stop_id,
+                "time": when.strftime("%H:%M"),
+                "in_min": max(0, math.floor((when - now).total_seconds() / 60)),
+            }
+        )
     return result
 
 

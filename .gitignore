@@ -5,3 +5,4 @@ venv/
 .pytest_cache/
 data/*.db
 data/*.tmp
+.ruff_cache/

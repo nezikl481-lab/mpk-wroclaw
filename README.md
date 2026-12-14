@@ -1,5 +1,7 @@
 # Odjazdy MPK Wrocław
 
+[![CI](https://github.com/nezikl481-lab/mpk-wroclaw/actions/workflows/ci.yml/badge.svg)](https://github.com/nezikl481-lab/mpk-wroclaw/actions/workflows/ci.yml)
+
 **Live:** https://mpk-wroclaw.onrender.com
 
 _Free hosting on Render: after a pause the first request can take ~30 seconds while the server wakes up._
@@ -61,6 +63,31 @@ uvicorn app.main:app --reload
 ```
 
 Open http://localhost:8000. Tests: `pytest`.
+
+## Run with Docker
+
+```bash
+docker build -t mpk-wroclaw .
+docker run -p 8000:8000 mpk-wroclaw
+```
+
+Open http://localhost:8000.
+
+## Code quality
+
+Every push runs **GitHub Actions** (`.github/workflows/ci.yml`):
+
+1. `ruff check .` – linter (unused imports, common bugs, import order)
+2. `ruff format --check .` – the code has one consistent style
+3. `pytest` – all automated tests
+4. `docker build` – the Docker image still builds
+
+Run the same checks locally:
+
+```bash
+pip install ruff
+ruff check . && ruff format --check . && pytest
+```
 
 ## API
 

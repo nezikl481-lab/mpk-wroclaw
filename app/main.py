@@ -85,7 +85,7 @@ def departures(
         "posts": posts,
         "departures": timetable.departures(con, ids, now=now, limit=limit, service_day=day),
         "timetable_day": day.isoformat(),
-        "stale": stale,   # True = timetable expired, showing the same weekday from the timetable
+        "stale": stale,  # True = timetable expired, showing the same weekday from the timetable
     }
 
 
